@@ -1,74 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="A challenging number guessing game — pick a range and try to find the secret number before your guesses run out!" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pick a range and find the secret number before your guesses run out.">
   <title>Guessing Number Game</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="bg-orbs" aria-hidden="true">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
+  <a class="skip" href="#main">Skip to the game</a>
+  <header class="top">
+    <a class="brand" href="#play"><img src="favicon.svg" alt="" width="32" height="32"><span>Guessing Number Game</span></a>
+    <nav aria-label="Main">
+      <a href="#play">Play</a>
+      <a href="#daily">Daily</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#stats">Stats</a>
+      <a href="#help">How to play</a>
+    </nav>
+    <button id="themeBtn" class="btn quiet" type="button">Dark theme</button>
+  </header>
 
-  <main class="card" id="card">
-    <div class="card-glow"></div>
-    <div class="logo">🎯</div>
-    <h1>Guessing Number Game</h1>
-    <p class="subtitle">Can you find the secret number before your guesses run out?</p>
+  <main id="main">
+    <section id="view-game" class="view" aria-labelledby="gameTitle">
+      <h1 id="gameTitle">Close in on the secret number.</h1>
 
-    <section id="setup">
-      <div class="input-group">
-        <label for="l">First number</label>
-        <input id="l" type="number" value="1" />
+      <div class="board">
+        <div class="line-wrap">
+          <div id="line" class="line" role="img" aria-label="Number line">
+            <div id="window" class="window"></div>
+            <div id="pins"></div>
+          </div>
+          <div class="ends"><span id="endL">1</span><span id="endR">100</span></div>
+        </div>
+
+        <form id="setup" class="panel" novalidate>
+          <fieldset id="rangeFields">
+            <legend>Range</legend>
+            <label>From <input id="l" type="number" value="1" inputmode="numeric" required></label>
+            <label>To <input id="r" type="number" value="100" inputmode="numeric" required></label>
+            <div class="presets" aria-label="Quick ranges">
+              <button type="button" class="chip" data-max="100">1 to 100</button>
+              <button type="button" class="chip" data-max="1000">1 to 1,000</button>
+              <button type="button" class="chip" data-max="1000000">1 to a million</button>
+            </div>
+          </fieldset>
+          <fieldset id="modeFields" class="modes">
+            <legend>Difficulty</legend>
+            <label><input type="radio" name="mode" value="easy"><span><b>Easy</b>Binary search always wins</span></label>
+            <label><input type="radio" name="mode" value="hard" checked><span><b>Hard</b>The original rule, with fewer guesses</span></label>
+            <label><input type="radio" name="mode" value="devil"><span><b>Devil</b>The number moves away from you</span></label>
+          </fieldset>
+          <p id="dailyNote" hidden></p>
+          <p id="preview" class="preview"></p>
+          <button id="startBtn" class="btn primary">Start game</button>
+        </form>
+
+        <div id="play" class="panel" hidden>
+          <dl class="readout">
+            <div><dt>Secret is between</dt><dd id="rangeText"></dd></div>
+            <div><dt>Guesses left</dt><dd id="attemptsText"></dd></div>
+            <div><dt id="oddsLabel">Win chance</dt><dd id="odds"></dd></div>
+          </dl>
+          <div id="meter" class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+          <form id="guessForm" novalidate>
+            <label class="sr" for="guess">Your guess</label>
+            <input id="guess" type="number" inputmode="numeric" placeholder="Your guess" autocomplete="off">
+            <button id="guessBtn" class="btn primary">Guess</button>
+          </form>
+          <button id="quitBtn" class="btn quiet" type="button">Give up</button>
+        </div>
+
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+
+        <div id="result" hidden>
+          <form id="saveForm" class="save" hidden>
+            <label for="name">Name for today’s leaderboard</label>
+            <input id="name" maxlength="20" autocomplete="nickname" required>
+            <button class="btn primary">Save result</button>
+          </form>
+          <div class="actions">
+            <button id="againBtn" class="btn primary" type="button">Play again</button>
+            <button id="shareBtn" class="btn quiet" type="button" hidden>Copy result</button>
+          </div>
+        </div>
+
+        <section id="reviewBox" hidden aria-labelledby="reviewTitle">
+          <h2 id="reviewTitle">Your guesses</h2>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Guess</th><th>Answer</th><th>Chance kept</th><th>Verdict</th></tr></thead>
+              <tbody id="review"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
-      <div class="input-group">
-        <label for="r">Last number</label>
-        <input id="r" type="number" value="100" />
-      </div>
-      <button id="startBtn" class="btn btn-primary">
-        <span class="btn-text">Start Game</span>
-        <span class="btn-icon">→</span>
-      </button>
     </section>
 
-    <section id="play" hidden>
-      <div class="stats-row">
-        <div class="stat-card">
-          <span class="stat-label">Range</span>
-          <span class="stat-value" id="rangeText"></span>
-        </div>
-        <div class="stat-card stat-attempts">
-          <span class="stat-label">Guesses Left</span>
-          <span class="stat-value" id="attemptsText"></span>
-        </div>
-      </div>
-      <div class="range-bar-container">
-        <div class="range-bar" id="rangeBar"></div>
-      </div>
-      <div class="guess-row">
-        <input id="guess" type="number" placeholder="Enter your guess..." />
-        <button id="guessBtn" class="btn btn-primary">Guess</button>
-      </div>
-      <div id="historyContainer" hidden>
-        <p class="history-title">Guess History</p>
-        <ul id="historyList" class="history-list"></ul>
-      </div>
+    <section id="view-leaderboard" class="view" hidden aria-labelledby="lbTitle">
+      <h1 id="lbTitle">Today’s leaderboard</h1>
+      <p>Fewest guesses wins. Time breaks ties. A new board starts at 00:00 UTC.</p>
+      <p id="lbState" class="state" role="status"></p>
+      <button id="lbRetry" class="btn quiet" type="button" hidden>Try again</button>
+      <div class="scroll"><table id="lbTable" hidden>
+        <thead><tr><th>Rank</th><th>Name</th><th>Guesses</th><th>Seconds</th></tr></thead>
+        <tbody id="lbBody"></tbody>
+      </table></div>
     </section>
 
-    <p id="message" class="message"></p>
-    <button id="againBtn" class="btn btn-secondary" hidden>
-      <span class="btn-text">Play Again</span>
-      <span class="btn-icon">↻</span>
-    </button>
+    <section id="view-stats" class="view" hidden aria-labelledby="statsTitle">
+      <h1 id="statsTitle">Your stats</h1>
+      <p id="statsEmpty" class="state">No finished games yet. <a href="#play">Play your first one.</a></p>
+      <dl id="statsGrid" class="readout" hidden></dl>
+      <p>Saved in this browser only.</p>
+      <button id="resetBtn" class="btn quiet" type="button" hidden>Reset stats</button>
+    </section>
+
+    <section id="view-help" class="view prose" hidden aria-labelledby="helpTitle">
+      <h1 id="helpTitle">How to play</h1>
+      <p>Pick a range. The game hides a number inside it. After each guess you learn whether you were too high or too low, and the line closes in.</p>
+      <h2>Difficulty</h2>
+      <p>With n numbers, perfect halving needs floor(log2 n) + 1 guesses. <b>Easy</b> gives you exactly that. <b>Hard</b> gives floor(log2(last − first)), which is not enough to be certain. <b>Devil</b> gives the Easy budget, but picks no number: it always keeps the larger side of your guess.</p>
+      <h2>Win chance</h2>
+      <p>With k guesses left, the best possible play wins with chance (2<sup>k</sup> − 1) / n, up to 100%. After a game, the review shows how much of that each guess kept. It judges the choice, not the luck.</p>
+      <h2>Daily challenge</h2>
+      <p>One number from 1 to 1,000, the same for everyone, on Hard. You get one try per day in this browser.</p>
+    </section>
   </main>
 
-  <script src="app.js"></script>
+  <noscript><p class="state">This game needs JavaScript. Turn it on and reload.</p></noscript>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
